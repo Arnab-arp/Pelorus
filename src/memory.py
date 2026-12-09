@@ -18,7 +18,7 @@ class Memory:
         self.client = chromadb.PersistentClient(path=_chroma_path)
         self.embedding_func = stef(model_name="all-MiniLM-L6-v2", device='cpu')
         self.collection = self.client.get_or_create_collection(
-            name="reposleuth_memory",
+            name="pelorus_memory",
             embedding_function=self.embedding_func,
             metadata={"hnsw:space": "cosine"},
         )
@@ -81,7 +81,7 @@ class Memory:
 
 if __name__ == "__main__":
     mem = Memory()
-    test_repo = "/tmp/test_reposleuth_dummy"
+    test_repo = "/tmp/test_pelorus_dummy"
 
     mem.clear_memory(test_repo)
     assert mem.search(test_repo, "database") == [], "Expected empty results initially"

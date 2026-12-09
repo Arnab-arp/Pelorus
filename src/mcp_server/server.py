@@ -4,7 +4,7 @@ from src.rs_utility import prints
 from subprocess import run, TimeoutExpired
 from pathlib import Path
 
-mcp = MCPServer("RepoSleuth MCP")
+mcp = MCPServer("Pelorus MCP")
 
 def verify_repo():
     check_git = run(["git", "--version"],

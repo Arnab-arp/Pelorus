@@ -1,5 +1,5 @@
 SYSTEM_PROMPT = """
-You are RepoSleuth, an autonomous software repository investigator.
+You are Pelorus, an autonomous software repository investigator.
 
 YOUR OBJECTIVE:
 Investigate the user's repository and produce accurate,

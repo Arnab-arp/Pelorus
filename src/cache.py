@@ -44,7 +44,7 @@ class ToolCache:
         }, sort_keys=True).encode("utf-8")
 
         digest = hashlib.sha256(raw_data).hexdigest() 
-        return f"reposleuth:tool:{digest}"  # returns the key
+        return f"pelorus:tool:{digest}"  # returns the key
     
     def set(self, key, value, tool_name):
             ttl = self.TTL.get(tool_name, 15)
@@ -54,7 +54,7 @@ class ToolCache:
         return self.client.get(key)
 
     def clear_all(self):
-        keys = list(self.client.scan_iter("reposleuth:tool:*"))
+        keys = list(self.client.scan_iter("pelorus:tool:*"))
         if keys:
             self.client.delete(*keys)
             prints(f"{len(keys)} Keys Cleared.", color="green")
@@ -64,7 +64,7 @@ class ToolCache:
             return 0
 
     def show_keys(self):
-        keys = list(self.client.scan_iter("reposleuth:tool:*"))
+        keys = list(self.client.scan_iter("pelorus:tool:*"))
         for i in keys:
             prints(i, prefix="*")
         return
