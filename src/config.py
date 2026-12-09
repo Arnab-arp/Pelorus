@@ -12,11 +12,15 @@ def _get_int_env(var_name: str, default: int) -> int:
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env", override=True)
+load_dotenv(BASE_DIR/".env", override=True)
 
-_chroma_path = BASE_DIR / "data" / "chroma"
-_logs_path = BASE_DIR / "data" / "logs"
-_mcp_server_path = BASE_DIR / "src" / "mcp_server" / "git_server.py"
+_chroma_path = BASE_DIR/"data" /"chroma"
+_logs_path = BASE_DIR/"data"/"logs"
+_mcp_server_path = BASE_DIR/"src"/"mcp_server"/"git_server.py"
+
+_sent_trans_path = _chroma_path/"hface" 
+_sent_trans_path.mkdir(exist_ok=True, parents=True)
+os.environ["HF_HOME"] = str(_sent_trans_path)
 
 _key = os.getenv("GEMINI_API_KEY", "").strip()
 _model = os.getenv("GEMINI_MODEL", "").strip()
