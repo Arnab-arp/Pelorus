@@ -38,7 +38,7 @@ class ToolCache:
 
     def create_key(self, repo_path, arguments, tool_name):
         raw_data = json.dumps({
-            "repo": repo_path,
+            "repo": str(repo_path),
             "tool": tool_name,
             "arguments": arguments,
         }, sort_keys=True).encode("utf-8")

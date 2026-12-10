@@ -104,7 +104,7 @@ Remember:
                         tool_res = f"Tool execution error: {str(exc)[:500]}"
 
                     total_tool_calls += 1
-                    prints(f"{len(tool_res)} characters", color="yellow", prefix="Result")
+                    prints(f"{len(tool_res)} characters: {tool_res[:200]}", color="yellow", prefix="Result")
 
                 func_response_parts.append(types.Part.from_function_response(name=tool_name,
                                                                              response={"result": tool_res}))
