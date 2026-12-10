@@ -3,7 +3,7 @@ from google.genai import types
 import asyncio
 import json
 from .prompts import SYSTEM_PROMPT
-from .rs_utility import prints
+from .p_utility import prints
 from .config import _key, _model, _max_tool_round, _max_tool_calls
 
 
@@ -111,7 +111,7 @@ Remember:
 
                 history.append(types.Content(role="tool", parts=func_response_parts))
 
-                return "Investigation stopped because the execution limit was reached. Available evidence has been preserved."
+        return "Investigation stopped because the execution limit was reached. Available evidence has been preserved."
 
- 
-                
+
+

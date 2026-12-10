@@ -5,10 +5,10 @@ import hashlib
 
 try:
     from config import _redis
-    from rs_utility import prints
+    from p_utility import prints
 except ImportError:
     from src.config import _redis
-    from src.rs_utility import prints
+    from src.p_utility import prints
 
 
 # Command for runninf redis on docker

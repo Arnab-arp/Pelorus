@@ -5,10 +5,10 @@ from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunct
 
 try:
     from config import _chroma_path
-    from rs_utility import prints
+    from p_utility import prints
 except ImportError:
     from src.config import _chroma_path
-    from src.rs_utility import prints
+    from src.p_utility import prints
 
 
 

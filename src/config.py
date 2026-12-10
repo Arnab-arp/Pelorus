@@ -2,9 +2,9 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 try:
-    from .rs_utility import prints
+    from .p_utility import prints
 except ImportError:
-    from rs_utility import prints
+    from p_utility import prints
 
 def _get_int_env(var_name: str, default: int) -> int:
     val = os.getenv(var_name, "").strip()

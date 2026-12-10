@@ -4,7 +4,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from google.genai import types
 from contextlib import AsyncExitStack
-from .rs_utility import prints
+from .p_utility import prints
 
 def clean_schema(value):
     if isinstance(value, dict):
@@ -37,9 +37,11 @@ class MCPBridge:
         self.stack = AsyncExitStack()
         await self.stack.__aenter__()
 
+        _env = {**os.environ, "REPO_PATH": self.repo_path}
+        
         params = StdioServerParameters(command=sys.executable, 
                                        args=[self.server_path,], 
-                                       env={**os.environ, "REPO_PATH": self.repo_path})
+                                       env=_env)
 
         r_stream, wr_stream = await self.stack.enter_async_context(stdio_client(params))
 

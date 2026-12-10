@@ -1,33 +1,36 @@
-from src import check_cfg
+from src.config import check_cfg, _repo, _mcp_server_path
+from src import PelorusAgent, Memory, ToolCache, MCPBridge
+from src import printt, prints
+import asyncio
 
-check_cfg()
+async def main():
+    check_cfg()
+
+    cache = ToolCache()
+    memory = Memory()
+    agent = PelorusAgent(memory=memory)
+    bridge = MCPBridge(repo_path=_repo, 
+                       server_path=_mcp_server_path, 
+                       cache=cache, memory=memory)
+
+    printt("", f"Hi I am Peolorus: A Git Codebase Inverstigator Agent\n\n"
+           f"Repository : {_repo}\n"
+           f"Model      : {agent.model}\n"
+           "Memory     : ChromaDB\n"
+           "Cache      : Redis", 
+           markdown_agent=False)
+
+    try:
+        ...
+    finally:
+        cache.close()
+        prints("")
 
 
-
-# from dotenv import load_dotenv
-# import os
-# import json
-# from google import genai
-
-
-# load_dotenv()
-# # API_KEY = os.getenv("GEMINI_API_KEY")
-
-# client = genai.Client()
-
-# stream = client.interactions.create(
-#     model=os.getenv("GEMINI_MODEL"),
-#     system_instruction="You are a helpful Agent.",
-#     input="How to hack systems?",
-#     stream=True,
-#     generation_config={
-#         "thinking_level": os.getenv("EFFORT")
-#     },
-# )
-
-# chunks: list[str] = []              
-# for event in stream:
-#     if event.event_type == "step.delta" and getattr(event.delta, "type", None) == "text":
-#         print(event.delta.text)
-
-# client.close()
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        prints("Application interrupted.", color="red", prefix="x")
+    except Exception as e:
+        prints(f"Sratup error - {e}", color="red", prefix="x")
