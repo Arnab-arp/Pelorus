@@ -18,13 +18,12 @@ COLORS = {
     "bold": "\033[1m",
 }
 
-def prints(*args, color: str = "sys_def", prefix: str = "✓", sep: str = " ", end: str = "\n"):
+def prints(*args, color="sys_def", prefix="✓", sep=" ", end="\n", file=sys.stdout):
     color_code = COLORS.get(color.lower(), COLORS["sys_def"])
     reset_code = COLORS["sys_def"]
     message = sep.join(str(arg) for arg in args)
     prefix_str = f"[{prefix}] " if prefix else ""
-    print(f"{color_code}{prefix_str}{message}{reset_code}", end=end)
-
+    print(f"{color_code}{prefix_str}{message}{reset_code}", end=end, file=file)
 
 def printt(role, message, markdown_agent=True, agent_name="PELORUS"):
     """Render User vs. Agent turns as distinct Rich panels."""

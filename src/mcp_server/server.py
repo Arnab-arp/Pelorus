@@ -3,6 +3,7 @@ from src.config import _max_tool_output_char, _repo
 from src.p_utility import prints
 from subprocess import run, TimeoutExpired
 from pathlib import Path
+from sys import stderr
 
 mcp = MCPServer("Pelorus MCP")
 
@@ -11,24 +12,24 @@ def verify_repo():
                                capture_output=True,
                                timeout=10)
     if check_git.returncode != 0:
-        prints("No Git Found.", color="red", prefix="x")
+        prints("No Git Found.", color="red", prefix="x", file=stderr)
         raise RuntimeError("Git Is Not Installed. Please Intall Git First.")
     
     if not _repo.is_dir():
-        prints("Not A Directory.", color="red", prefix="x")
+        prints("Not A Directory.", color="red", prefix="x", file=stderr)
         raise FileNotFoundError("Repository Path Needs To Be A Directory.")
     
     git_repo = run(["git", "rev-parse", "--show-toplevel"],
                             cwd=_repo, capture_output=True,timeout=10,
                             text=True)
     if git_repo.returncode != 0: 
-        prints("Not A Git Repo.", color="red", prefix="x")
+        prints("Not A Git Repo.", color="red", prefix="x", file=stderr)
         raise RuntimeError("Repository Path Is Not Git Repository.")
 
     root = Path(git_repo.stdout.strip()).resolve()
 
     if root != _repo: 
-        prints("Not A Git Root.", color="red", prefix="x",)
+        prints("Not A Git Root.", color="red", prefix="x", file=stderr)
         raise RuntimeError("Repository Path Must Point To The Git Repository Root.")
 
     prints("Git Repository Verified", color="green")
@@ -57,7 +58,7 @@ def safe_filepath(file_path):
         raise ValueError("Absolute paths are not allowed.")
 
     resolved = (_repo/req).resolve()
-    if resolved.is_relative_to(_repo):
+    if not resolved.is_relative_to(_repo):
         raise ValueError("Path escapes the repository.")
 
     if not resolved.is_file():

@@ -37,21 +37,29 @@ class MCPBridge:
         self.stack = AsyncExitStack()
         await self.stack.__aenter__()
 
-        _env = {**os.environ, "REPO_PATH": str(self.repo_path)}
+        try:
+            _env = {**os.environ, "REPO_PATH": str(self.repo_path)}
+            
+            params = StdioServerParameters(command=sys.executable, 
+                                        args=[str(self.server_path),], 
+                                        env=_env)
+
+            r_stream, wr_stream = await self.stack.enter_async_context(stdio_client(params))
+
+            self.session = await self.stack.enter_async_context(ClientSession(read_stream=r_stream, 
+                                                                            write_stream=wr_stream))
+            await self.session.initialize()
+            out = await self.session.list_tools()
+            self.tools = out.tools
+
+            self.allowed_tools = {tool.name for tool in self.tools}
+            return self
         
-        params = StdioServerParameters(command=sys.executable, 
-                                       args=[str(self.server_path),], 
-                                       env=_env)
-
-        r_stream, wr_stream = await self.stack.enter_async_context(stdio_client(params))
-
-        self.session = await self.stack.enter_async_context(ClientSession(read_stream=r_stream, 
-                                                                          write_stream=wr_stream))
-        out = await self.session.list_tools()
-        self.tools = out.tools
-
-        self.allowed_tools = {tool.name for tool in self.tools}
-        return self
+        except BaseException:
+            await self.stack.aclose()
+            self.stack = None
+            self.session = None
+            raise
 
     async def __aexit__(self, exc_type, exc_vale, tb):
         if self.stack:
@@ -88,7 +96,7 @@ class MCPBridge:
             if hasattr(item, "text"):
                 contents.append(item.text)
 
-        out = "\n".jon(contents)
+        out = "\n".join(contents)
 
         if is_err:
             out = "Error: "+out
