@@ -18,7 +18,7 @@ COLORS = {
     "bold": "\033[1m",
 }
 
-def prints(*args, color="sys_def", prefix="✓", sep=" ", end="\n", file=sys.stdout):
+def prints(*args, color="sys_def", prefix="✓", sep=" ", end="\n", file=sys.stderr):
     color_code = COLORS.get(color.lower(), COLORS["sys_def"])
     reset_code = COLORS["sys_def"]
     message = sep.join(str(arg) for arg in args)

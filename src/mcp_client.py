@@ -5,6 +5,8 @@ from mcp.client.stdio import stdio_client
 from google.genai import types
 from contextlib import AsyncExitStack
 from .p_utility import prints
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent 
 
 def clean_schema(value):
     if isinstance(value, dict):
@@ -40,10 +42,17 @@ class MCPBridge:
         try:
             _env = {**os.environ, "REPO_PATH": str(self.repo_path)}
             
-            params = StdioServerParameters(command=sys.executable, 
-                                        args=[str(self.server_path),], 
-                                        env=_env)
+            # params = StdioServerParameters(command=sys.executable, 
+            #                             args=[str(self.server_path),], 
+            #                             env=_env)
 
+             # mcp client was running as a script, so it could not find the src folder
+             # thus causing the MCP Client to crash silently
+             # launching with -m src.mcp_server.server and cwd=PROJECT_ROOT runs the server as part 
+             # of the src package, with the project root on sys.path, so its src.* imports resolve.
+            params = StdioServerParameters(command=sys.executable, 
+                                           args=["-m", "src.mcp_server.server"],
+                                           cwd=str(PROJECT_ROOT), env=_env)
             r_stream, wr_stream = await self.stack.enter_async_context(stdio_client(params))
 
             self.session = await self.stack.enter_async_context(ClientSession(read_stream=r_stream, 
