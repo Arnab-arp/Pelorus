@@ -89,7 +89,7 @@ class MCPBridge:
 
         args = args or {}
 
-        cache_key = self.cache.create_key(self.repo_path, tool_name, arguments=args)
+        cache_key = self.cache.create_key(repo_path=self.repo_path, tool_name=tool_name, arguments=args)
 
         cached = self.cache.get(cache_key)
 
