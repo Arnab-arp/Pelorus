@@ -28,7 +28,7 @@ def verify_repo():
     root = Path(git_repo.stdout.strip()).resolve()
 
     if root != _repo: 
-        prints("Not A Git Root.", color="red", prefix="x")
+        prints("Not A Git Root.", color="red", prefix="x",)
         raise RuntimeError("Repository Path Must Point To The Git Repository Root.")
 
     prints("Git Repository Verified", color="green")

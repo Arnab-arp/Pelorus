@@ -37,10 +37,10 @@ class MCPBridge:
         self.stack = AsyncExitStack()
         await self.stack.__aenter__()
 
-        _env = {**os.environ, "REPO_PATH": self.repo_path}
+        _env = {**os.environ, "REPO_PATH": str(self.repo_path)}
         
         params = StdioServerParameters(command=sys.executable, 
-                                       args=[self.server_path,], 
+                                       args=[str(self.server_path),], 
                                        env=_env)
 
         r_stream, wr_stream = await self.stack.enter_async_context(stdio_client(params))
