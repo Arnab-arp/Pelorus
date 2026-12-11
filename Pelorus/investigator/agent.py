@@ -4,7 +4,7 @@ import asyncio
 import json
 from .prompts import SYSTEM_PROMPT
 from .p_utility import prints
-from .config import _key, _model, _max_tool_round, _max_tool_calls
+from .config import _key, _model, _max_tool_round, _max_tool_calls, _effort, _max_token_output
 
 
 class PelorusAgent:
@@ -12,6 +12,8 @@ class PelorusAgent:
         self.client = genai.Client(api_key=_key)
         self.model = _model
         self.memory = memory
+        self.max_token = _max_token_output
+        self.effort = _effort
 
     def get_memory_context(self, repo_path, query):
         observs = self.memory.search(repo_path=repo_path, 
@@ -25,6 +27,49 @@ class PelorusAgent:
             context.append(f"Tool: {item['tool']}\nFile: {item['file']}\nObservations: {item['content']}")
 
         return "\n\n".join(context[:2500])
+
+    @staticmethod
+    def _convert_tools(agent_tools):
+        """
+        Convert GenerateContent tool declarations
+        into Interactions API function declarations.
+        """
+        interactions_tools = []
+        for tool in agent_tools:
+            declarations = getattr(tool, "function_declarations", None) or []
+
+            for d in declarations:
+                parameters = getattr(d, "parameters_json_schema", None)
+                if parameters is None:
+                    parameters = getattr(d, "parameters", None)
+                if parameters is None:
+                    parameters = {
+                        "type": "object",
+                        "properties": {}
+                    }
+                interactions_tools.append({
+                    "type": "function",
+                    "name": d.name,
+                    "description": d.description or "",
+                    "parameters": parameters
+                })
+        return interactions_tools
+
+    async def _create_interaction(self, in_data, tools, previous_interaction_id=None):
+        request_args = {
+            "model": self.model,
+            "input": in_data,
+            "system_instruction": SYSTEM_PROMPT,
+            "generation_config": {
+                "thinking_level": self.effort,
+                "max_output_tokens": self.max_token
+            },
+            "tools": tools
+        }
+        if previous_interaction_id:
+            request_args["previous_interaction_id"] = previous_interaction_id
+
+        return await asyncio.to_thread(self.client.interactions.create, **request_args)
 
     async def investigate(self, query, bridge):
         repo_path = bridge.repo_path
@@ -47,57 +92,34 @@ Remember:
 - Verify relevant claims using current repository evidence.
 - Do not inspect unrelated files.
 """
-        history = [
-            types.Content(role="user",
-                          parts=[
-                              types.Part.from_text(text=user_message)
-                          ])
-        ]
         agent_tools = bridge.get_agent_tools()
+        interact_tools = self._convert_tools(agent_tools)
+        
         total_tool_calls = 0
+        enabled_tools = _max_tool_round>0 and _max_tool_calls>0 and bool(interact_tools)
 
+        interaction = await self._create_interaction(in_data=user_message,
+                                                     tools=interact_tools if enabled_tools else [])
+        
         for rnd_num in range(_max_tool_round + 1):
-            tools_enabled = (rnd_num<_max_tool_round and total_tool_calls < _max_tool_calls)
-
-            config_args = {
-                "system_instruction": SYSTEM_PROMPT,
-                "max_output_tokens": 1800,
-            }
-
-            if tools_enabled:
-                config_args["tools"] = agent_tools
-            
-            config = types.GenerateContentConfig(**config_args)
-
-            response = await asyncio.to_thread(self.client.models.generate_content,
-                                               model=self.model,
-                                               contents=history,
-                                               config=config)
-
-            if not response.candidates:
-                return "Pelorus returned no usable response."
-
-            candidate_content = response.candidates[0].content
-
-            func_calls = (response.function_calls or [])
-
+            func_calls = [step for step in (interaction.steps or []) 
+                          if step.type == "function_call"]
             if not func_calls:
-                return response.text or ("No final text was returned by Pelorus.")
+                return interaction.output_text or "No final text was returned by Pelorus."
 
-            history.append(candidate_content)
-            func_response_parts = []
-
-            for func_call in func_calls:
-                tool_name = func_call.name
-                args = dict(func_call.args or {})
-
+            if rnd_num >= _max_tool_round:
+                return "Investigation stopped because the execution limit was reached. Available evidence has been preserved."
+        
+            func_results = []
+            for call in func_calls:
+                tool_name = call.name
+                args = dict(call.arguments or {})
                 if total_tool_calls >= _max_tool_calls:
-                    tool_res = "Tool-call budget reached.\nSummarize the available evidence."
-
+                    tool_res = "Tool-call budget reached. Summarize the evidence already collected without calling more tools."
                 else:
                     prints(f"{tool_name}", prefix="MCP Tool", color='yellow')
                     prints(json.dumps(args, ensure_ascii=True), prefix="Tool-Res", color="yellow")
-
+ 
                     try:
                         tool_res = await bridge.call_tool(tool_name, args)
                     except Exception as exc:
@@ -106,12 +128,31 @@ Remember:
                     total_tool_calls += 1
                     prints(f"{len(tool_res)} characters: {tool_res[:200]}", color="yellow", prefix="Result")
 
-                func_response_parts.append(types.Part.from_function_response(name=tool_name,
-                                                                             response={"result": tool_res}))
+                func_results.append({
+                    "type": "function_result",
+                    "name": tool_name,
+                    "call_id": call.id,
+                    "result": [
+                        {
+                            "type": "text",
+                            "text": json.dumps(
+                                {"result": tool_res},
+                                ensure_ascii=False
+                            )
+                        }
+                    ]
+                })
 
-                history.append(types.Content(role="tool", parts=func_response_parts))
+            enabled_tools = (rnd_num + 1 < _max_tool_round
+                             and total_tool_calls < _max_tool_calls
+                             and bool(interact_tools))
 
+            interaction = await self._create_interaction(in_data=func_results,
+                                                         tools= interact_tools if enabled_tools else [],
+                                                         previous_interaction_id=interaction.id)
+            
         return "Investigation stopped because the execution limit was reached. Available evidence has been preserved."
+
 
 
 

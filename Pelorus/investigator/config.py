@@ -6,13 +6,12 @@ try:
 except ImportError:
     from p_utility import prints
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(override=True)
+
 def _get_int_env(var_name: str, default: int) -> int:
     val = os.getenv(var_name, "").strip()
     return int(val) if val else default
-
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR/".env", override=True)
 
 _chroma_path = BASE_DIR/"data" /"chroma"
 _logs_path = BASE_DIR/"data"/"logs"
@@ -22,8 +21,12 @@ _sent_trans_path = _chroma_path/"hface"
 _sent_trans_path.mkdir(exist_ok=True, parents=True)
 os.environ["HF_HOME"] = str(_sent_trans_path)
 
+
 _key = os.getenv("GEMINI_API_KEY", "").strip()
 _model = os.getenv("GEMINI_MODEL", "").strip()
+_effort = os.getenv("EFFORT", "low").strip()
+_max_token_output = _get_int_env("MAX_TOKEN_OUTPUT", 1800)
+
 
 _raw_repo = os.getenv("REPO_PATH", "").strip()
 _repo = Path(_raw_repo).expanduser().resolve() if _raw_repo else None
