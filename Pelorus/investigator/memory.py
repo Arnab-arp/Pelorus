@@ -7,8 +7,8 @@ try:
     from config import _chroma_path
     from p_utility import prints
 except ImportError:
-    from src.config import _chroma_path
-    from src.p_utility import prints
+    from investigator.config import _chroma_path
+    from investigator.p_utility import prints
 
 
 

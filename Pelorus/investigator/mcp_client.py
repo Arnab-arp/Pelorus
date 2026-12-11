@@ -46,12 +46,12 @@ class MCPBridge:
             #                             args=[str(self.server_path),], 
             #                             env=_env)
 
-             # mcp client was running as a script, so it could not find the src folder
+             # mcp client was running as a script, so it could not find the investigator folder
              # thus causing the MCP Client to crash silently
-             # launching with -m src.mcp_server.server and cwd=PROJECT_ROOT runs the server as part 
+             # launching with -m investigator.mcp_server.server and cwd=PROJECT_ROOT runs the server as part 
              # of the src package, with the project root on sys.path, so its src.* imports resolve.
             params = StdioServerParameters(command=sys.executable, 
-                                           args=["-m", "src.mcp_server.server"],
+                                           args=["-m", "investigator.mcp_server.server"],
                                            cwd=str(PROJECT_ROOT), env=_env)
             r_stream, wr_stream = await self.stack.enter_async_context(stdio_client(params))
 

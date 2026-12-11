@@ -16,7 +16,7 @@ load_dotenv(BASE_DIR/".env", override=True)
 
 _chroma_path = BASE_DIR/"data" /"chroma"
 _logs_path = BASE_DIR/"data"/"logs"
-_mcp_server_path = BASE_DIR/"src"/"mcp_server"/"server.py"
+_mcp_server_path = BASE_DIR/"investigator"/"mcp_server"/"server.py"
 
 _sent_trans_path = _chroma_path/"hface" 
 _sent_trans_path.mkdir(exist_ok=True, parents=True)

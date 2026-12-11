@@ -1,6 +1,6 @@
-from src.config import check_cfg, _repo, _mcp_server_path
-from src import PelorusAgent, Memory, ToolCache, MCPBridge
-from src import printt, prints, inputt
+from investigator.config import check_cfg, _repo, _mcp_server_path
+from investigator import PelorusAgent, Memory, ToolCache, MCPBridge
+from investigator import printt, prints, inputt
 import asyncio
 
 async def main():

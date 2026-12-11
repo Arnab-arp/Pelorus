@@ -1,6 +1,6 @@
 from mcp.server.mcpserver import MCPServer
-from src.config import _max_tool_output_char, _repo
-from src.p_utility import prints
+from investigator.config import _max_tool_output_char, _repo
+from investigator.p_utility import prints
 from subprocess import run, TimeoutExpired
 from pathlib import Path
 from sys import stderr

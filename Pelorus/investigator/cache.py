@@ -7,8 +7,8 @@ try:
     from config import _redis
     from p_utility import prints
 except ImportError:
-    from src.config import _redis
-    from src.p_utility import prints
+    from investigator.config import _redis
+    from investigator.p_utility import prints
 
 
 # Command for runninf redis on docker
