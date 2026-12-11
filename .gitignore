@@ -12,3 +12,11 @@ wheels/
 
 # directories
 data/
+
+# DB
+db.sqlite3
+
+# Other files
+*.zip
+*.rar
+*.pem
