@@ -1,27 +1,26 @@
 import chromadb
 from uuid import uuid4
 import time
+import logging
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction as stef
+from investigator.p_utility import prints
+from config.agent_config import CHROMA_PATH, EMBEDDING_MODEL, DEVICE
 
-try:
-    from config import _chroma_path
-    from p_utility import prints
-except ImportError:
-    from investigator.config import _chroma_path
-    from investigator.p_utility import prints
-
+logger = logging.getLogger(__name__)
 
 
 # Vector Memory for our agent
 class Memory:
     def __init__(self):
-        self.client = chromadb.PersistentClient(path=_chroma_path)
-        self.embedding_func = stef(model_name="all-MiniLM-L6-v2", device='cpu')
+        CHROMA_PATH.mkdir(parents=True, exist_ok=True)
+        self.client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+        self.embedding_func = stef(model_name=EMBEDDING_MODEL, device=DEVICE)
         self.collection = self.client.get_or_create_collection(
             name="pelorus_memory",
             embedding_function=self.embedding_func,
             metadata={"hnsw:space": "cosine"},
         )
+        logger.info("ChromaDB memory initialized.")
 
     def add_observation(self, repo_path, tool_name, text, file_path=""):
         if not text or not text.strip():
@@ -40,7 +39,7 @@ class Memory:
     def search(self, repo_path, query, limit=3):
         if self.collection.count() == 0:
             return []
-
+        limit = max(1, min(int(limit), 10))
         res = self.collection.query(query_texts=[query], 
                                     n_results=limit,
                                     where={"repo_path": str(repo_path)})
@@ -61,22 +60,27 @@ class Memory:
 
     def clear_memory(self, repo_path):
         prev_items = self.collection.get(where={"repo_path": str(repo_path)}, include=[])
-        _len = len(prev_items["ids"])
+        count = len(prev_items["ids"])
 
-        if _len == 0:
+        if count == 0:
+            logger.info("Nothing to clear.")
             prints("Nothing To Clear.", color="yellow", prefix="!")
             return
         self.collection.delete(where={"repo_path": str(repo_path)})
+
+        logger.info("Cleared %s ChromaDB observations for %s", count, repo_path)
 
         remain_items = self.collection.get(where={"repo_path": str(repo_path)}, include=[])
         _remain = len(remain_items["ids"])
 
         if _remain > 0:
+            logger.info("Failed to clear %s items.", _remain)
             prints(f"Failed To Clear {_remain} Items.", prefix="x", color="red")
             return
-        else:
-            prints(f"Cleared {_len} Items From Repo Memory.", color="green")
-            return
+        
+        logger.info("Cleared %s items from memory", count)
+        prints(f"Cleared {count} Items From Repo Memory.", color="green")
+        return
         
 
 if __name__ == "__main__":
