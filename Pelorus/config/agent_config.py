@@ -2,8 +2,6 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-VERSION = 1.01
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BASE_DIR/".env"
 load_dotenv(dotenv_path=ENV_FILE, override=False)
@@ -25,7 +23,7 @@ CLONE_TIMEOUT_SECONDS = 600
 # Path Settings
 DATA_PATH = BASE_DIR/"data"
 TEMP_STORAGE = DATA_PATH/".ProjectTemp"
-LOGS_PATH = DATA_PATH/"Logs"
+LOGS_PATH = DATA_PATH/"Logs"/"dump.log"
 CHROMA_PATH = DATA_PATH/"ChromaDB"
 MCP_SERVER_PATH = BASE_DIR/"investigator"/"mcp_server"/"server.py"
 

@@ -1,11 +1,11 @@
 import logging
 from logging.config import dictConfig
-from config.agent_config import LOGS_PATH, VERSION
+from config.agent_config import LOGS_PATH
 
 def get_logging_config():
     LOGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     return {
-        "version": VERSION,
+        "version": 1,
         "disable_existing_loggers": False,
         "formatters": {
             "standard": {
