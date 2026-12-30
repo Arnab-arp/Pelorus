@@ -9,8 +9,14 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
-
+import os
 from pathlib import Path
+from dotenv import load_dotenv
+from config.agent_config import LOGS_PATH, ENV_FILE
+from config.logging_config import get_logging_config
+from django.core.management.utils import get_random_secret_key
+
+load_dotenv(override=True, dotenv_path=ENV_FILE)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-v$&!s5t^7wm=mcn5qd5w5eb8i!qyl!qszt!eaxlg!vntq18wu_'
+SECRET_KEY = os.getenv("DJANGO_SECRECT_KEY", get_random_secret_key()).strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -72,11 +78,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+DATABASE_PATH = BASE_DIR / "data" / "history_db.sqlite3"
+DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        # 'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DATABASE_PATH,
     }
 }
 
@@ -117,6 +126,12 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# CSRF errors for API requests
+CSRF_FAILURE_VIEW = "App.views.csrf_failure"
+
+# Centralized logging
+LOGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+LOGGING = get_logging_config()
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
