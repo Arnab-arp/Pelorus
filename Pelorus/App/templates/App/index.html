@@ -1,14 +1,116 @@
 {% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pelorus Agent</title>
-    <link rel="stylesheet" href="{% static 'App/style.css' %}" />
 
+    <title>Pelorus | Git Codebase Investigator</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'App/style.css' %}"
+    >
 </head>
-<body>
-<h1> Hello World !</h1>
+
+<body class="landing-page">
+
+    <header class="landing-header">
+
+        <a href="/" class="brand">
+            <span class="brand-mark">P</span>
+            <span>PELORUS</span>
+        </a>
+
+        <a href="{% url 'chat' %}" class="header-link">
+            Open Workspace
+        </a>
+
+    </header>
+
+
+    <main class="landing-main">
+
+        <section class="hero-section">
+
+            <div class="hero-label">
+                <span class="status-dot"></span>
+                AI-powered repository investigation
+            </div>
+
+            <h1>
+                Understand your
+                <span class="gradient-text">codebase.</span>
+                <br>
+                Find answers with evidence.
+            </h1>
+
+            <p class="hero-description">
+                Pelorus investigates Git repositories, explores source code,
+                analyzes Git history, and helps you understand and solve
+                engineering problems through a conversational interface.
+            </p>
+
+            <a href="{% url 'chat' %}" class="primary-button">
+                Start Investigation
+                <span aria-hidden="true">→</span>
+            </a>
+
+            <p class="hero-footnote">
+                Connect a public GitHub repository to get started.
+            </p>
+
+        </section>
+
+
+        <section class="feature-grid">
+
+            <article class="feature-card">
+                <div class="feature-icon">⌕</div>
+
+                <h3>Source Investigation</h3>
+
+                <p>
+                    Inspect actual files, search code, and understand
+                    how different parts of a project work together.
+                </p>
+            </article>
+
+
+            <article class="feature-card">
+                <div class="feature-icon">⑂</div>
+
+                <h3>Git History</h3>
+
+                <p>
+                    Explore commits, diffs, contributors, branches,
+                    file history, and code changes.
+                </p>
+            </article>
+
+
+            <article class="feature-card">
+                <div class="feature-icon">✧</div>
+
+                <h3>Conversational AI</h3>
+
+                <p>
+                    Ask follow-up questions, investigate problems,
+                    and receive repository-specific explanations.
+                </p>
+            </article>
+
+        </section>
+
+    </main>
+
+
+    <footer class="landing-footer">
+        Pelorus — The Git Codebase Investigator
+    </footer>
+
 </body>
+
 </html>

@@ -2,17 +2,18 @@ import json
 import asyncio
 import logging
 from google import genai
+from google.genai import types
 from config.agent_config import (API_KEY, MODEL, THINKING_LEVEL,
                                  MAX_TOKEN_OUTPUT, MAX_TOOL_ROUNDS,
                                  MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_CHARS,
-                                 SYSTEM_PROMPT) 
+                                 SYSTEM_PROMPT, HTTP_TIMEOUT_MS) 
 
 logger = logging.getLogger(__name__)
 
 
 class PelorusAgent:
     def __init__(self, memory):
-        self.client = genai.Client(api_key=API_KEY)
+        self.client = genai.Client(api_key=API_KEY, http_options=types.HttpOptions(timeout=HTTP_TIMEOUT_MS))
         self.model = MODEL
         self.memory = memory
         self.max_token = MAX_TOKEN_OUTPUT
