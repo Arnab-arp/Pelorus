@@ -3,7 +3,7 @@ from uuid import uuid4
 import time
 import logging
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction as stef
-from investigator.p_utility import prints
+# from investigator.p_utility import prints
 from config.agent_config import CHROMA_PATH, EMBEDDING_MODEL, DEVICE
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ class Memory:
 
         if count == 0:
             logger.info("Nothing to clear.")
-            prints("Nothing To Clear.", color="yellow", prefix="!")
+            # prints("Nothing To Clear.", color="yellow", prefix="!")
             return
         self.collection.delete(where={"repo_path": str(repo_path)})
 
@@ -75,11 +75,11 @@ class Memory:
 
         if _remain > 0:
             logger.info("Failed to clear %s items.", _remain)
-            prints(f"Failed To Clear {_remain} Items.", prefix="x", color="red")
+            # prints(f"Failed To Clear {_remain} Items.", prefix="x", color="red")
             return
         
         logger.info("Cleared %s items from memory", count)
-        prints(f"Cleared {count} Items From Repo Memory.", color="green")
+        # prints(f"Cleared {count} Items From Repo Memory.", color="green")
         return
         
 

@@ -18,16 +18,15 @@ for reg in REGISTER_TOOLS:
     reg(mcp)
 
 if __name__ == "__main__":
-    print(1)
     try:
         repo_root = verify_repo()
-        print(2)
         logger.info("Pelorus MCP server started for %s", repo_root)
-        print(3)
         mcp.run(transport="stdio")
-        print(4)
 
     except Exception:
         logger.exception("MCP server startup failed.")
-        print(5)
         raise
+
+
+
+    

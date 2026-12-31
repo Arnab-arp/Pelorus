@@ -9,7 +9,7 @@ def get_logging_config():
         "disable_existing_loggers": False,
         "formatters": {
             "standard": {
-                "format": "%(asctime)s | %(levelname)s | %(name)s | %(messages)s"
+                "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
             },
         },
         "handlers": {

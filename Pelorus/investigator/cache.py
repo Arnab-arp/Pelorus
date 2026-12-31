@@ -3,7 +3,7 @@ import json
 import hashlib
 import logging
 from redis.exceptions import RedisError
-from investigator.p_utility import prints
+# from investigator.p_utility import prints
 from config.agent_config import TTL, REDIS_URL
 
 # Command for runninf redis on docker
@@ -50,17 +50,18 @@ class ToolCache:
         if keys:
             logger.info("Cleared %s Redis cache entries.",len(keys))
             self.client.delete(*keys)
-            prints(f"{len(keys)} Keys Cleared.", color="green")
+            # prints(f"{len(keys)} Keys Cleared.", color="green")
             return 1
         
         logger.info("No Redis cache keys to clear.")
-        prints("No Cache Keys To Clear", color="yellow", prefix="!")
+        # prints("No Cache Keys To Clear", color="yellow", prefix="!")
         return 0
 
     def show_keys(self):
         keys = list(self.client.scan_iter("pelorus:tool:*"))
         for i in keys:
-            prints(i, prefix="*")
+            logger.info("Key: %s", i)
+            # prints(i, prefix="*")
         return
     
     def close(self):

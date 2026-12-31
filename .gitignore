@@ -13,8 +13,9 @@ wheels/
 # directories
 data/
 
-# DB
-db.sqlite3
+# DB and Migrations
+*.sqlite3
+*_initial.py
 
 # Other files
 *.zip

@@ -17,13 +17,24 @@ def _execute_git(args: List[str], cwd: Path):
         raise ValueError("Arguments are empty")
     if not cwd:
         raise ValueError("Current Working Directory is empty")
+    
     cmd = args[0]
     if cmd not in ALLOWED["git_commands"]:
         raise PermissionError(f"Command is not allowed: {cmd}")
+
     logger.info("Git operation started: %s", cmd)
-    return run(['git', *args], cwd, capture_output=True,
-                          text=True, encoding='utf-8', errors='replace',
-                          timeout=GIT_TIMEOUT_SECONDS, shell=False, check=False)
+
+    return run(
+        ["git", *args],
+        cwd=cwd,  # Important: cwd must be a keyword argument
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=GIT_TIMEOUT_SECONDS,
+        shell=False,
+        check=False
+    )
 
 def get_repo_root():
     """
@@ -47,7 +58,7 @@ def get_repo_root():
         raise RuntimeError("Git repository verification timed out.") from e
     
     if out.returncode != 0:
-        RuntimeError("The selected directory is not a valid Git repository.")
+        raise RuntimeError("The selected directory is not a valid Git repository.")
 
     git_root = Path(out.stdout.strip()).resolve()
 

@@ -3,7 +3,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-ENV_FILE = BASE_DIR/".env"
+ENV_FILE = BASE_DIR.parent / ".env"
 load_dotenv(dotenv_path=ENV_FILE, override=False)
 
 # Model Settings
@@ -34,6 +34,7 @@ HF_HOME = CHROMA_PATH/"huggingface"
 os.environ.setdefault("HF_HOME", str(HF_HOME))
 
 # Redis Cache And Redis Cache TTL values, in seconds
+# Check if redis is running on docker : docker exec pelorus-redis redis-cli ping
 REDIS_URL = "redis://127.0.0.1:6379/"
 TTL = {
     # Core tools
@@ -217,4 +218,29 @@ Accuracy is more important than response length.
 If evidence is missing, say so.
 Ask a focused clarification question when the request is genuinely ambiguous.
 """
+
+def validate_config() -> None:
+    if not API_KEY:
+        raise ValueError("API_KEY is missing from the environment")
+    
+    if not MODEL:
+        raise ValueError("MODEL is missing")
+    
+    if not MCP_SERVER_PATH.is_file():
+        raise FileNotFoundError(f"MCP server file was not found: {MCP_SERVER_PATH}")
+
+    if MAX_TOOL_ROUNDS < 1:
+        raise ValueError("MAX_TOOL_ROUNDS must be at least 1")
+
+    if MAX_TOOL_CALLS < 1:
+        raise ValueError("MAX_TOOL_CALLS must be at least 1")
+
+    if MAX_TOOL_OUTPUT_CHARS < 500:
+        raise ValueError("MAX_TOOL_OUTPUT_CHARS must be at least 500")
+
+    if MAX_WEB_CHAR < 1000:
+        raise ValueError("MAX_WEB_CHAR must be at least 1000")
+
+    return
+
 

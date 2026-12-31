@@ -1,61 +1,107 @@
-from investigator.config import check_cfg, _repo, _mcp_server_path
-from investigator import PelorusAgent, Memory, ToolCache, MCPBridge
-from investigator import printt, prints, inputt
+import argparse
 import asyncio
+import logging
+from pathlib import Path
+from config.agent_config import MCP_SERVER_PATH, validate_config
+from config.logging_config import configure_logging
+from investigator import PelorusAgent, Memory, ToolCache, MCPBridge, inputt, printt, prints
+
+logger = logging.getLogger(__name__)
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Pelorus Git Codebase Investigator")
+    parser.add_argument("--repo", type=str, help="Path to the local Git repository.")
+    return parser.parse_args()
+
 
 async def main():
-    check_cfg()
+
+    configure_logging()
+    validate_config()
+
+    args = parse_args()
+    repo_input = args.repo
+
+    if not repo_input:
+        repo_input = input( "Enter local Git repository path: ").strip()
+
+    repo_path = Path(repo_input).expanduser().resolve()
+
+    if not repo_path.is_dir():
+        raise FileNotFoundError(f"Repository directory does not exist: {repo_path}")
 
     cache = ToolCache()
-    memory = Memory()
-    agent = PelorusAgent(memory=memory)
-    bridge = MCPBridge(repo_path=_repo, 
-                       server_path=_mcp_server_path, 
-                       cache=cache, memory=memory)
-
-    printt("info", f"Hi I am Peolorus: A Git Codebase Inverstigator Agent\n\n"
-           f"Repository : {_repo}\n"
-           f"Model      : {agent.model}\n"
-           "Memory     : ChromaDB\n"
-           "Cache      : Redis", 
-           markdown_agent=False)
 
     try:
+        memory = Memory()
+        agent = PelorusAgent(memory=memory)
+
+        bridge = MCPBridge(repo_path=repo_path,
+                           server_path=MCP_SERVER_PATH,
+                           cache=cache,
+                           memory=memory)
+
+        printt(
+            "info",(
+                "Pelorus: Git Codebase Investigator\n\n"
+                f"Repository : {repo_path}\n"
+                f"Model      : {agent.model}\n"
+                "Memory     : ChromaDB\n"
+                "Cache      : Redis"
+                ),
+            markdown_agent=False,
+        )
+
         async with bridge:
-            printt("info",
-                    "MCP Server connected successfully."
-                    f"Tools      : {", ".join(bridge.allowed_tools)}\n"
-                    "Type 'exit' to quit.",
-                    markdown_agent=False)
+            tool_names = ", ".join(sorted(bridge.allowed_tools))
+
+            printt(
+                "info",
+                (
+                    "MCP Server connected successfully.\n\n"
+                    f"Tools: {tool_names}\n\n"
+                    "Type 'exit' to quit."
+                ),
+                markdown_agent=False,
+            )
+
             while True:
                 try:
                     query = inputt().strip()
                 except (EOFError, KeyboardInterrupt):
                     break
 
-                if query.lower() in {"exit","quit"}:
+                if query.lower() in {"exit", "quit"}:
                     break
 
                 if not query:
                     continue
 
                 try:
-                    result = await agent.investigate(query=query, bridge=bridge)
-                    printt("agent", result)
-                except Exception as exc:
-                    prints(f"Investigation Failed - {exc}", prefix="x", color="red")
+                    result = await agent.investigate(query=query,
+                                                     bridge=bridge,
+                                                     conversation_hist=[])
 
-    except Exception as exc:
-        prints(f"Exception - {exc}", color="red", prefix="x")
+                    printt("agent", result)
+
+                except Exception:
+                    logger.exception("CLI investigation failed.")
+
+                    prints("Investigation failed. Check the Pelorus log.", prefix="x", color="red")
+
     finally:
         cache.close()
         prints("Pelorus Stopped", color="green")
 
 
 if __name__ == "__main__":
+
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
         prints("Application interrupted.", color="green")
-    except Exception as e:
-        prints(f"Sratup error - {e}", color="red", prefix="x")
+    except Exception:
+        logger.exception("CLI startup failed.")
+        prints("Startup failed. Check the Pelorus log.", prefix="x", color="red")
+
+

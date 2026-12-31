@@ -127,7 +127,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 # CSRF errors for API requests
-CSRF_FAILURE_VIEW = "App.views.csrf_failure"
+# CSRF_FAILURE_VIEW = "App.views.csrf_failure"
 
 # Centralized logging
 LOGS_PATH.parent.mkdir(parents=True, exist_ok=True)

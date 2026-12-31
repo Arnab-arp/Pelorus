@@ -7,7 +7,7 @@ from mcp.client.stdio import stdio_client
 from google.genai import types
 from contextlib import AsyncExitStack
 from config.agent_config import MAX_TOOL_OUTPUT_CHARS, MCP_SERVER_PATH
-from investigator.p_utility import prints
+# from investigator.p_utility import prints
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def clean_schema(value):
 class MCPBridge:
     def __init__(self, repo_path, server_path=None, cache=None, memory=None):
         self.repo_path = Path(repo_path).expanduser().resolve()
-        self.server_path = Path(server_path or MCP_SERVER_PATH).resolve
+        self.server_path = Path(server_path or MCP_SERVER_PATH).resolve()
         self.cache = cache
         self.memory = memory
 
@@ -114,7 +114,7 @@ class MCPBridge:
 
             if cached is not None:
                 logger.info("MCP cache hit: %s",tool_name)
-                prints(f"{tool_name}", color="green", prefix="Cache Hit")
+                # prints(f"{tool_name}", color="green", prefix="Cache Hit")
                 return cached
         logger.info("MCP tool call: %s | repository=%s | args=%s", 
                     tool_name, 
