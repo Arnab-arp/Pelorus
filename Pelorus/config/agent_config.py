@@ -11,6 +11,7 @@ API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 THINKING_LEVEL = "medium" # high, medium, low
 MAX_TOKEN_OUTPUT = 2500
+HTTP_TIMEOUT_MS = 120000
 
 # Agent Limits
 MAX_TOOL_ROUNDS = 10

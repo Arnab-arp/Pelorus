@@ -1,0 +1,290 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pelorus Chat</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'App/style.css' %}"
+    >
+
+    <script
+        src="{% static 'App/chat.js' %}"
+        defer
+    ></script>
+
+</head>
+
+<body class="chat-page">
+
+    <!-- Django uses this form to generate the CSRF token. -->
+    <form id="csrf-token-form" hidden>
+        {% csrf_token %}
+    </form>
+
+
+    <div class="app-shell">
+
+
+        <!-- =======================================================
+             SIDEBAR
+        ======================================================== -->
+
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+
+                <a href="/" class="brand sidebar-brand">
+                    <span class="brand-mark">P</span>
+                    <span>PELORUS</span>
+                </a>
+
+                <span class="sidebar-version">
+                    INVESTIGATOR
+                </span>
+
+            </div>
+
+
+            <button
+                type="button"
+                id="new-chat-button"
+                class="new-chat-button"
+            >
+                <span>＋</span>
+                New Investigation
+            </button>
+
+
+            <div class="sidebar-section-title">
+                YOUR INVESTIGATIONS
+            </div>
+
+
+            <div
+                id="session-list"
+                class="session-list"
+            >
+
+                <div class="sidebar-empty">
+                    No previous investigations.
+                </div>
+
+            </div>
+
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-footer-logo">
+                    P
+                </div>
+
+                <div>
+                    <div class="sidebar-footer-title">
+                        Pelorus
+                    </div>
+
+                    <div class="sidebar-footer-subtitle">
+                        Git Codebase Investigator
+                    </div>
+                </div>
+
+            </div>
+
+        </aside>
+
+
+        <!-- =======================================================
+             MAIN WORKSPACE
+        ======================================================== -->
+
+        <main class="workspace">
+
+            <header class="workspace-header">
+
+    <div class="workspace-header-left">
+
+        <button
+            type="button"
+            id="sidebar-toggle"
+            class="sidebar-toggle"
+            aria-label="Toggle investigation history"
+        >
+            ☰
+        </button>
+
+        <div>
+
+            <div class="workspace-heading">
+                Repository Investigation
+            </div>
+
+            <div
+                id="active-repository-label"
+                class="workspace-subheading"
+            >
+                No repository selected
+            </div>
+
+        </div>
+
+    </div>
+
+    <a
+        href="/"
+        class="workspace-home-link"
+    >
+        Home
+    </a>
+
+</header>
+
+
+            <!-- ===================================================
+                 NEW REPOSITORY PANEL
+            ==================================================== -->
+
+            <section
+                id="repo-panel"
+                class="welcome-panel"
+            >
+
+                <div class="welcome-icon">
+                    P
+                </div>
+
+                <h1>
+                    What are we investigating?
+                </h1>
+
+                <p>
+                    Paste a public GitHub repository URL.
+                    Pelorus will clone it locally and generate
+                    an initial investigation report.
+                </p>
+
+
+                <form
+                    id="repo-form"
+                    class="repo-form"
+                >
+
+                    <label for="repo-url">
+                        GitHub Repository URL
+                    </label>
+
+                    <div class="repo-input-row">
+
+                        <input
+                            id="repo-url"
+                            type="url"
+                            placeholder="https://github.com/owner/repository"
+                            autocomplete="off"
+                            required
+                        >
+
+                        <button
+                            type="submit"
+                            id="clone-button"
+                            class="primary-button"
+                        >
+                            Start Investigation
+                            <span aria-hidden="true">→</span>
+                        </button>
+
+                    </div>
+
+                    <div class="repo-form-hint">
+                        Public HTTPS GitHub repositories are supported.
+                    </div>
+
+                </form>
+
+
+                <div
+                    id="repo-status"
+                    class="status-message"
+                    role="status"
+                    aria-live="polite"
+                ></div>
+
+            </section>
+
+
+            <!-- ===================================================
+                 ACTIVE CHAT PANEL
+            ==================================================== -->
+
+            <section
+                id="chat-panel"
+                class="chat-panel"
+                hidden
+            >
+
+                <div
+                    id="message-list"
+                    class="message-list"
+                    aria-live="polite"
+                ></div>
+
+
+                <div
+                    id="typing-indicator"
+                    class="typing-indicator"
+                    hidden
+                >
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span>Pelorus is thinking...</span>
+                </div>
+
+
+                <form
+                    id="message-form"
+                    class="message-form"
+                >
+
+                    <div class="message-input-wrapper">
+
+                        <textarea
+                            id="message-input"
+                            rows="1"
+                            placeholder="Ask Pelorus about this repository..."
+                            required
+                        ></textarea>
+
+                        <button
+                            id="send-button"
+                            type="submit"
+                            class="send-button"
+                            aria-label="Send message"
+                        >
+                            ↑
+                        </button>
+
+                    </div>
+
+                    <div class="message-form-footer">
+                        Pelorus verifies repository-specific answers
+                        against available source evidence.
+                    </div>
+
+                </form>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>
