@@ -299,6 +299,186 @@ function appendMessageText(container, text) {
 }
 
 
+// =============================================================
+// MARKDOWN RENDERING
+// =============================================================
+
+function isAllowedWebUrl(value) {
+    try {
+        const parsed = new URL(value, window.location.href);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
+function enhanceMarkdownLinks(container) {
+    container.querySelectorAll("a[href]").forEach(anchor => {
+        const href = anchor.getAttribute("href");
+
+        // Keep only normal web links and same-page anchors.
+        if (!href || !isAllowedWebUrl(href)) {
+            anchor.removeAttribute("href");
+            return;
+        }
+
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer nofollow";
+        anchor.classList.add("markdown-link");
+    });
+
+    // External images are allowed only over HTTP(S).
+    container.querySelectorAll("img[src]").forEach(image => {
+        const src = image.getAttribute("src");
+
+        if (!src || !isAllowedWebUrl(src)) {
+            image.remove();
+            return;
+        }
+
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+    });
+}
+
+function replaceMarkdownCheckboxes(container) {
+    // Marked creates checkbox inputs for GitHub-style task lists.
+    // Convert them to inert symbols so rendered answers cannot contain controls.
+    container.querySelectorAll("input").forEach(input => {
+        if (input.type !== "checkbox") {
+            input.remove();
+            return;
+        }
+
+        const marker = document.createElement("span");
+        marker.className = "markdown-task-marker";
+        marker.textContent = input.checked ? "☑" : "☐";
+        marker.setAttribute(
+            "aria-label",
+            input.checked ? "Completed task" : "Incomplete task"
+        );
+
+        input.replaceWith(marker);
+    });
+}
+
+function addCodeBlockTools(container) {
+    container.querySelectorAll("pre > code").forEach(code => {
+        const pre = code.parentElement;
+
+        if (!pre || pre.parentElement?.classList.contains("markdown-code-wrap")) {
+            return;
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "markdown-code-wrap";
+
+        const toolbar = document.createElement("div");
+        toolbar.className = "markdown-code-toolbar";
+
+        const languageClass = Array.from(code.classList).find(
+            className => className.startsWith("language-")
+        );
+        const language = languageClass
+            ? languageClass.slice("language-".length)
+            : "code";
+
+        const languageLabel = document.createElement("span");
+        languageLabel.className = "markdown-code-language";
+        languageLabel.textContent = language;
+
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "markdown-copy-button";
+        copyButton.textContent = "Copy";
+        copyButton.setAttribute("aria-label", "Copy code block");
+
+        copyButton.addEventListener("click", async () => {
+            const codeText = code.textContent || "";
+
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(codeText);
+                } else {
+                    const temporary = document.createElement("textarea");
+                    temporary.value = codeText;
+                    temporary.setAttribute("readonly", "");
+                    temporary.style.position = "fixed";
+                    temporary.style.opacity = "0";
+                    document.body.appendChild(temporary);
+                    temporary.select();
+                    const copied = document.execCommand("copy");
+                    temporary.remove();
+
+                    if (!copied) {
+                        throw new Error("Clipboard access is unavailable.");
+                    }
+                }
+
+                copyButton.textContent = "Copied";
+                window.setTimeout(() => {
+                    copyButton.textContent = "Copy";
+                }, 1400);
+            } catch (error) {
+                console.warn("Could not copy code block:", error);
+                copyButton.textContent = "Copy failed";
+                window.setTimeout(() => {
+                    copyButton.textContent = "Copy";
+                }, 1600);
+            }
+        });
+
+        toolbar.appendChild(languageLabel);
+        toolbar.appendChild(copyButton);
+
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+        pre.classList.add("markdown-pre");
+    });
+}
+
+function renderMarkdown(container, markdown) {
+    const source = String(markdown || "");
+
+    // If a CDN is unavailable, preserve the answer as safe readable text.
+    // Both libraries must be present before we insert generated HTML.
+    if (!window.marked || !window.DOMPurify) {
+        appendMessageText(container, source);
+        return;
+    }
+
+    try {
+        const renderedHtml = window.marked.parse(source, {
+            gfm: true,
+            breaks: false,
+            pedantic: false,
+            // Agent output is data, not trusted HTML.
+            html: false,
+        });
+
+        const safeHtml = window.DOMPurify.sanitize(renderedHtml, {
+            USE_PROFILES: { html: true },
+            FORBID_TAGS: [
+                "style", "iframe", "object", "embed", "form",
+                "button", "textarea", "select", "option",
+                "link", "meta", "base",
+            ],
+            FORBID_ATTR: ["style"],
+        });
+
+        // DOMPurify sanitizes the parser output before it reaches the DOM.
+        container.innerHTML = safeHtml;
+        replaceMarkdownCheckboxes(container);
+        enhanceMarkdownLinks(container);
+        addCodeBlockTools(container);
+    } catch (error) {
+        console.error("Markdown rendering failed:", error);
+        container.textContent = source;
+    }
+}
+
+
 function appendMessage(message) {
 
     const wrapper = document.createElement("article");
@@ -337,10 +517,14 @@ function appendMessage(message) {
 
     content.className = "message-content";
 
-    appendMessageText(
-        content,
-        String(message.content || "")
-    );
+    const messageText = String(message.content || "");
+
+    if (message.role === "assistant") {
+        renderMarkdown(content, messageText);
+    } else {
+        // Keep user prompts as plain text while preserving clickable URLs.
+        appendMessageText(content, messageText);
+    }
 
     body.appendChild(role);
     body.appendChild(content);
@@ -772,5 +956,9 @@ async function initializeChat() {
     }
 }
 
-
 initializeChat();
+
+
+
+
+

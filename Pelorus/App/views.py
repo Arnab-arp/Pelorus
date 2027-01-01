@@ -1,3 +1,5 @@
+import os
+import stat
 import asyncio
 import json
 import logging
@@ -371,6 +373,13 @@ def csrf_failure(request: HttpRequest, reason=""):
     return render(request, "App/index.html",status=403)
 
 
+def _rm_rf_readonly(func, path, exc_info):
+    """
+    Clear the read-only bit on Windows files like .git packfiles and retry.
+    """
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
 def del_investigation(request: HttpRequest, session_id):
     global memory
     
@@ -395,7 +404,7 @@ def del_investigation(request: HttpRequest, session_id):
             memory.del_investigation_mem(repo_dir)
 
             if repo_dir.exists():
-                shutil.rmtree(repo_dir)
+                shutil.rmtree(repo_dir, onexc=_rm_rf_readonly)
         
         session.delete()
         logger.info("Investigation %s and its associated data were deleted.", session_id)
