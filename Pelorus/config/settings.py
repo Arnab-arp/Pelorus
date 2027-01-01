@@ -14,7 +14,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from config.agent_config import LOGS_PATH, ENV_FILE
 from config.logging_config import get_logging_config
-from django.core.management.utils import get_random_secret_key
+# from django.core.management.utils import get_random_secret_key
 
 load_dotenv(override=True, dotenv_path=ENV_FILE)
 
@@ -26,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_SECRECT_KEY", get_random_secret_key()).strip()
+SECRET_KEY = os.getenv("DJANGO_SECRECT_KEY", "").strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True

@@ -151,10 +151,13 @@ class MCPBridge:
 
         if self.memory:
             file_path = args.get("path") or args.get("file_path") or ""
+            source_key = json.dumps(args, sort_keys=True, separators=(",", ":"), default=str)
             self.memory.add_observation(repo_path=self.repo_path, 
                                         tool_name=tool_name, 
                                         text=out, 
-                                        file_path=file_path)
+                                        file_path=file_path,
+                                        source_key=source_key)
+
         logger.info("MCP tool completed: %s | output_chars=%s", tool_name, len(out))
         
         return out

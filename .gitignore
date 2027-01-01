@@ -15,7 +15,6 @@ data/
 
 # DB and Migrations
 *.sqlite3
-*_initial.py
 
 # Other files
 *.zip

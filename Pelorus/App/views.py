@@ -18,6 +18,7 @@ from investigator import PelorusAgent, Memory, ToolCache, MCPBridge
 logger = logging.getLogger(__name__)
 
 memory = Memory()
+cache = ToolCache()
 
 class RepositoryCloneError(Exception):
     """
@@ -161,10 +162,9 @@ def run_agent_turn(session: ChatSession, query, conversation_hist, init_investig
     if not repo_path.is_dir():
         raise FileNotFoundError("The cloned repository for this chat session is missing.")
 
-    cache = None
+    global cache
     try:
         global memory
-        cache = ToolCache()
         agent = PelorusAgent(memory=memory)
         bridge = MCPBridge(repo_path=repo_path, server_path=MCP_SERVER_PATH, cache=cache, memory=memory)
         
@@ -282,9 +282,7 @@ def session_api(request: HttpRequest, session_id):
 
     try:
 
-        session = ChatSession.objects.filter(
-            pk=session_id
-        ).first()
+        session = ChatSession.objects.filter(pk=session_id).first()
 
         if session is None:
             return json_error("Chat session not found.", 404)

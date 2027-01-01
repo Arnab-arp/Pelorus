@@ -6,7 +6,7 @@ from google.genai import types
 from config.agent_config import (API_KEY, MODEL, THINKING_LEVEL,
                                  MAX_TOKEN_OUTPUT, MAX_TOOL_ROUNDS,
                                  MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_CHARS,
-                                 SYSTEM_PROMPT, HTTP_TIMEOUT_MS) 
+                                 SYSTEM_PROMPT, HTTP_TIMEOUT_MS, MAX_INSIGHTS) 
 
 logger = logging.getLogger(__name__)
 
@@ -18,19 +18,6 @@ class PelorusAgent:
         self.memory = memory
         self.max_token = MAX_TOKEN_OUTPUT
         self.effort = THINKING_LEVEL
-
-    def get_memory_context(self, repo_path, query):
-        observs = self.memory.search(repo_path=repo_path, 
-                                     query=query, 
-                                     limit=3)
-        if not observs:
-            return "No previous observations available."
-
-        context = []
-        for item in observs:
-            context.append(f"Tool: {item['tool']}\nFile: {item['file']}\nObservations: {item['content']}")
-
-        return "\n\n".join(context[:2500])
 
     @staticmethod
     def format_conversation_hist(history):
@@ -47,7 +34,7 @@ class PelorusAgent:
             formatted.append(f"{role}:\n{content[:4000]}")
 
         return "\n\n".join(formatted)
-
+    
     @staticmethod
     def _convert_tools(agent_tools):
         """
@@ -74,6 +61,74 @@ class PelorusAgent:
                     "parameters": parameters
                 })
         return interactions_tools
+
+    @staticmethod
+    def _memory_tool():
+        return {
+            "type": "function",
+            "name": "save_insight",
+            "description": (
+                "Save a verified, durable finding about the current "
+                "repository into long-term project memory. "
+                "Only use this after inspecting relevant source code "
+                "or Git evidence. Do not save guesses, generic programming "
+                "knowledge, temporary task information, secrets, or "
+                "credentials. Save concise architectural findings, "
+                "important dependencies, data flows, and confirmed "
+                "implementation details."),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "A short, stable finding title."
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": (
+                            "The verified finding, preferably 1-3 sentences.")
+                    },
+                    "file_path": {
+                        "type": "string",
+                        "description": (
+                            "Relevant repository-relative source file path.")
+                    },
+                },
+
+                "required": ["title", "text"],
+            }
+        }
+    
+    def get_memory_context(self, repo_path, query):
+        if not self.memory:
+            return "Repository memory is unavailable."
+        insights = self.memory.search_insights(repo_path=repo_path, 
+                                                 query=query, limit=3)
+        observations = self.memory.search_observations(repo_path=repo_path, 
+                                                       query=query, limit=3)
+
+        context = []
+        if insights:
+            context.append("PREVIOUS PROJECT INSIGHTS:")
+            for item in insights:
+                context.append(
+                    f"Finding: {item['title']}\n"
+                    f"File: {item['file']}\n"
+                    f"Details: {item['content']}"
+                )
+        if observations:
+            context.append("\nPREVIOUS TOOL OBSERVATIONS:")
+            for item in observations:
+                context.append(
+                    f"Tool: {item['tool']}\n"
+                    f"File: {item['file']}\n"
+                    f"Evidence: {item['content']}"
+                )
+
+        if not context:
+            return "No relevant project memory found."
+
+        return "\n\n".join(context)[:4000]
 
     async def _create_interaction(self, in_data, tools, previous_interaction_id=None):
         request_args = {
@@ -120,6 +175,22 @@ class PelorusAgent:
 # **ACTIVE REPOSITORY:**
 {repo_path}
 
+# **MEMORY INSTRUCTIONS:**
+- You have access to a local function called save_insight.
+- Use it to preserve useful, verified knowledge about this repository.
+- Prefer important architecture, dependencies, data flow, and
+  implementation details that may be useful in future conversations.
+- Only save findings supported by repository tools used during
+  the current investigation.
+- Use a meaningful and stable title so an existing insight can
+  be updated instead of duplicated.
+- Include the repository-relative file path when applicable.
+- Do not save temporary information, speculation, generic programming
+  explanations, credentials, or secrets.
+- Do not save every tool result. Save only meaningful findings.
+- Normally save a small number of important findings before
+  producing the final response.
+
 # **PREVIOUS CONVERSATION:**
 {history_text}
 
@@ -140,8 +211,12 @@ class PelorusAgent:
 """
         agent_tools = bridge.get_agent_tools()
         interact_tools = self._convert_tools(agent_tools)
+
+        if self.memory:
+            interact_tools.append(self._memory_tool())
         
         total_tool_calls = 0
+        saved_insights = 0
         enabled_tools = bool(interact_tools)
 
         interaction = await self._create_interaction(in_data=user_message,
@@ -178,10 +253,37 @@ class PelorusAgent:
                     logger.info("Agent requested tool: %s", tool_name)
 
                     try:
-                        tool_res = await bridge.call_tool(tool_name, args)
-                    except Exception as exc:
-                        logger.exception("Agent tool execution failed: %s", tool_name)
-                        tool_res = f"Tool execution error: {str(exc)[:500]}"
+                        if tool_name == "save_insight":
+                            if not self.memory:
+                                tool_res = "Memory is unavailable."
+
+                            elif saved_insights >= MAX_INSIGHTS:
+                                tool_res = "Maximum insight limit reached."
+
+                            else:
+                                title = str(args.get("title", "")).strip()
+                                text = str(args.get("text", "")).strip()
+                                file_path = str(args.get("file_path", "")).strip()
+                                
+                                if not title or not text:
+                                    tool_res = "Both title and text are required."
+                        
+                                else:
+                                    mem_id = self.memory.add_insight(repo_path=repo_path, 
+                                                                    text=text, title=title, 
+                                                                    file_path=file_path)
+
+                                    if mem_id:
+                                        saved_insights += 1
+                                        tool_res = f"Insight saved successfully: {title}"
+                                    else:
+                                        tool_res = "No insight was stored."
+                        else:
+                            tool_res = await bridge.call_tool(tool_name, args)
+                    
+                    except Exception as e:
+                        logger.exception("Agent tool execution failed: %s",tool_name)
+                        tool_res = f"Tool execution error: {str(e)[:500]}"
 
                     total_tool_calls += 1
 

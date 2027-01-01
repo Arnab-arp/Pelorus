@@ -10,16 +10,17 @@ load_dotenv(dotenv_path=ENV_FILE, override=False)
 API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 THINKING_LEVEL = "medium" # high, medium, low
-MAX_TOKEN_OUTPUT = 2500
+MAX_TOKEN_OUTPUT = 8000
 HTTP_TIMEOUT_MS = 120000
 
-# Agent Limits
+# MCP Tool Seeting and Git Settings
 MAX_TOOL_ROUNDS = 10
 MAX_TOOL_CALLS = 12
 MAX_TOOL_OUTPUT_CHARS = 10000
 MAX_WEB_CHAR = 12000
 GIT_TIMEOUT_SECONDS = 30
 CLONE_TIMEOUT_SECONDS = 600
+MAX_INSIGHTS = 7 # Maximum Number of saved memory insights agent can have
 
 # Path Settings
 DATA_PATH = BASE_DIR/"data"
@@ -28,11 +29,33 @@ LOGS_PATH = DATA_PATH/"Logs"/"dump.log"
 CHROMA_PATH = DATA_PATH/"ChromaDB"
 MCP_SERVER_PATH = BASE_DIR/"investigator"/"mcp_server"/"server.py"
 
-# Embedding Model And Path
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+# Embedding Model Selection
+# (Comment and Uncomment)
+
+# Lightweight code retrieval: recommended for Pelorus
+EMBEDDING_MODEL = "f4roukb/denserepr-code-48M-EN-v1.2-matryoshka"
+EMBEDDING_MAX_SEQ_LENGTH = 1024
+
+# Medium hardware resources: general-purpose retrieval
+# EMBEDDING_MODEL = "BAAI/bge-base-en-v1.5"
+# EMBEDDING_MAX_SEQ_LENGTH = 512
+
+# Low hardware resources: lightweight general purpose retrieval
+# EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+# EMBEDDING_MAX_SEQ_LENGTH = 256
+
 DEVICE = "cpu"
+MEMORY_MAX_TEXT_CHARS = 5000
+
+MEMORY_MAX_DISTANCE = float(0.65) # Low - lower distance
+
+# HuggingFace Settings
+HF_TOKEN = os.getenv("HF_TOKEN", "").strip()
 HF_HOME = CHROMA_PATH/"huggingface"
 os.environ.setdefault("HF_HOME", str(HF_HOME))
+
+if HF_TOKEN:
+    os.environ["HF_TOKEN"] = HF_TOKEN
 
 # Redis Cache And Redis Cache TTL values, in seconds
 # Check if redis is running on docker : docker exec pelorus-redis redis-cli ping
