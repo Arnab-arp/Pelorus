@@ -41,17 +41,49 @@ const sidebarToggle = document.getElementById(
 );
 
 
-function closeMobileSidebar() {
-    sidebar.classList.remove("mobile-open");
+const appShell = document.querySelector(".app-shell");
+
+function isMobileScreen() {
+    return window.matchMedia("(max-width: 680px)").matches;
 }
 
+function closeMobileSidebar() {
+    sidebar.classList.remove("mobile-open");
+    updateSidebarToggle();
+}
 
-sidebarToggle.addEventListener(
-    "click",
-    () => {
-        sidebar.classList.toggle("mobile-open");
+function updateSidebarToggle() {
+    if (isMobileScreen()) {
+        sidebarToggle.setAttribute(
+            "aria-expanded",
+            String(sidebar.classList.contains("mobile-open"))
+        );
+    } else {
+        sidebarToggle.setAttribute(
+            "aria-expanded",
+            String(!appShell.classList.contains("sidebar-collapsed"))
+        );
     }
-);
+}
+
+sidebarToggle.addEventListener("click", () => {
+    if (isMobileScreen()) {
+        sidebar.classList.toggle("mobile-open");
+    } else {
+        appShell.classList.toggle("sidebar-collapsed");
+    }
+
+    updateSidebarToggle();
+});
+
+window.addEventListener("resize", () => {
+    if (isMobileScreen()) {
+        appShell.classList.remove("sidebar-collapsed");
+    }
+
+    closeMobileSidebar();
+    updateSidebarToggle();
+});
 
 // =============================================================
 // API HELPERS
@@ -339,64 +371,128 @@ function renderMessages(messages) {
 // =============================================================
 
 function renderSessionSelection() {
-
     const buttons = sessionList.querySelectorAll(
-        "[data-session-id]"
+        ".session-button"
     );
 
     buttons.forEach(button => {
+        const isActive = button.dataset.sessionId === activeSessionId;
 
-        button.classList.toggle(
-            "active",
-            button.dataset.sessionId === activeSessionId
-        );
-
+        button.classList.toggle("active", isActive);
+        button.closest(".session-item")?.classList.toggle("active", isActive);
     });
 }
 
-
 function renderSessions(sessions) {
-
     sessionList.innerHTML = "";
 
     if (!sessions.length) {
-
         const empty = document.createElement("div");
 
         empty.className = "sidebar-empty";
-
         empty.textContent = "No previous investigations.";
 
         sessionList.appendChild(empty);
-
         return;
     }
 
     for (const session of sessions) {
+        const item = document.createElement("div");
 
+        item.className = "session-item";
+        item.dataset.sessionId = session.id;
+
+        // Investigation title button
         const button = document.createElement("button");
 
         button.type = "button";
-
         button.className = "session-button";
-
         button.dataset.sessionId = session.id;
-
         button.textContent = session.title;
-
         button.title = session.repo_url;
 
-        button.addEventListener(
-            "click",
-            () => loadSession(session.id)
+        button.addEventListener("click", () => {
+            loadSession(session.id);
+        });
+
+        // Delete button
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.className = "delete-session-button";
+        deleteButton.textContent = "×";
+        deleteButton.title = "Delete investigation";
+        deleteButton.setAttribute(
+            "aria-label",
+            `Delete investigation ${session.title}`
         );
 
-        sessionList.appendChild(button);
+        deleteButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            deleteSession(session.id, item, deleteButton);
+        });
+
+        item.appendChild(button);
+        item.appendChild(deleteButton);
+
+        sessionList.appendChild(item);
     }
 
     renderSessionSelection();
 }
 
+async function deleteSession(sessionId, item, button) {
+    if (isBusy) {
+        return;
+    }
+
+    const confirmed = window.confirm(
+        "Are you sure you want to delete this investigation?\n\n" +
+        "Its conversation history, repository memory, and cloned repository will be deleted permanently."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "...";
+
+    try {
+        await apiRequest(
+            `/investigations/${encodeURIComponent(sessionId)}/delete/`,
+            {
+                method: "POST",
+                body: JSON.stringify({}),
+            }
+        );
+
+        // If the deleted investigation is currently open,
+        // return to the new investigation screen.
+        if (activeSessionId === sessionId) {
+            showWelcome();
+        }
+
+        // Remove the deleted investigation from the sidebar.
+        item.remove();
+
+        // Show the empty state if no investigations remain.
+        if (!sessionList.querySelector(".session-item")) {
+            const empty = document.createElement("div");
+
+            empty.className = "sidebar-empty";
+            empty.textContent = "No previous investigations.";
+
+            sessionList.appendChild(empty);
+        }
+
+    } catch (error) {
+        alert(error.message);
+
+        button.disabled = false;
+        button.textContent = "×";
+    }
+}
 
 async function loadSessions() {
 

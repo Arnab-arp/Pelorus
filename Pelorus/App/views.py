@@ -11,10 +11,11 @@ from App.models import ChatMessage, ChatSession
 from config.agent_config import CLONE_TIMEOUT_SECONDS, MCP_SERVER_PATH, TEMP_STORAGE
 from django.shortcuts import render
 from django.http import JsonResponse, HttpRequest, HttpResponseNotAllowed
-
+from investigator import PelorusAgent, Memory, ToolCache, MCPBridge
 
 logger = logging.getLogger(__name__)
 
+memory = Memory()
 
 class RepositoryCloneError(Exception):
     """
@@ -154,17 +155,14 @@ def run_agent_turn(session: ChatSession, query, conversation_hist, init_investig
     A separate MCP process is created for each request. It's repository
     path is derived from current session, not from global settings"
     """
-
-    from investigator import PelorusAgent, Memory, ToolCache, MCPBridge
-
     repo_path = Path(session.repo_path).expanduser().resolve()
     if not repo_path.is_dir():
         raise FileNotFoundError("The cloned repository for this chat session is missing.")
 
     cache = None
     try:
+        global memory
         cache = ToolCache()
-        memory = Memory()
         agent = PelorusAgent(memory=memory)
         bridge = MCPBridge(repo_path=repo_path, server_path=MCP_SERVER_PATH, cache=cache, memory=memory)
         
@@ -373,5 +371,40 @@ def csrf_failure(request: HttpRequest, reason=""):
     return render(request, "App/index.html",status=403)
 
 
+def del_investigation(request: HttpRequest, session_id):
+    global memory
+    
+    if request.method != "POST":
+        return json_error("Method not allowed.", 405)
+    
+    session = ChatSession.objects.filter(pk=session_id).first()
+    if session is None:
+        return json_error("Chat session not found.", 404)
 
+    try:
+        if session.repo_path:
+            temp_root = TEMP_STORAGE.resolve()
+            repo_dir = Path(session.repo_path).expanduser().resolve()
+            
+            if repo_dir == temp_root or repo_dir.parent != temp_root:
+                return json_error("Repository path is outside the expected Pelorus session directory.", 400)
+
+            if repo_dir.exists() and not repo_dir.is_dir():
+                return json_error("The stored repository path is not a directory.", 400)
+
+            memory.del_investigation_mem(repo_dir)
+
+            if repo_dir.exists():
+                shutil.rmtree(repo_dir)
+        
+        session.delete()
+        logger.info("Investigation %s and its associated data were deleted.", session_id)
+        return JsonResponse({
+                    "success": True,
+                    "message": "Investigation deleted successfully.",
+                })
+    except Exception:
+            logger.exception("Failed to delete investigation %s", session_id)
+            return json_error("Investigation deletion failed. Check the Pelorus log and retry.", 500)
+    
 

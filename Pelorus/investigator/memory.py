@@ -81,7 +81,25 @@ class Memory:
         logger.info("Cleared %s items from memory", count)
         # prints(f"Cleared {count} Items From Repo Memory.", color="green")
         return
-        
+
+    def del_investigation_mem(self, repo_path):
+        repo_path = str(repo_path)
+        result = self.collection.get(where={"repo_path": repo_path}, include=[])
+        count = len(result.get("ids", []))
+
+        if count == 0:
+            logger.info("No observations found for %s", repo_path)
+            return
+
+        self.collection.delete(where={"repo_path": repo_path})
+        remaining = self.collection.get(where={"repo_path": repo_path}, include=[])
+        remaining_count = len(remaining.get("ids", []))
+
+        if remaining_count:
+            raise RuntimeError(f"ChromaDB deletion incomplete: {remaining_count} observations remain for {repo_path}")
+
+        logger.info("Deleted %s ChromaDB observations for %s", count, repo_path)
+        return count
 
 if __name__ == "__main__":
     mem = Memory()

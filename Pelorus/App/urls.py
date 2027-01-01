@@ -11,5 +11,5 @@ urlpatterns = [
 
     # conversation api
     path("api/sessions/<uuid:session_id>/messages/", views.messages_api, name="messages_api"),
-
+    path("investigations/<uuid:session_id>/delete/", views.del_investigation, name="delete_investigation")
 ]
